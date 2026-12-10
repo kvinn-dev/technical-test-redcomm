@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { ApiErrorResponse } from "~/types/api";
-import { useAuthStore } from "~/stores/auth";
-import { useInventoryStore } from "~/stores/inventory";
+import type { ApiErrorResponse } from '~/types/api';
+import { useAuthStore } from '~/stores/auth';
+import { useInventoryStore } from '~/stores/inventory';
 
 definePageMeta({
-  middleware: "auth",
+  middleware: 'auth',
 });
 
 const authStore = useAuthStore();
@@ -15,10 +15,10 @@ const productId = ref<number | null>(null);
 const sourceWarehouseId = ref<number | null>(null);
 const destinationWarehouseId = ref<number | null>(null);
 const quantity = ref<number>(1);
-const note = ref("");
+const note = ref('');
 const submitting = ref(false);
-const errorMessage = ref("");
-const successMessage = ref("");
+const errorMessage = ref('');
+const successMessage = ref('');
 
 onMounted(async () => {
   if (inventoryStore.warehouses.length === 0) {
@@ -30,23 +30,18 @@ onMounted(async () => {
 });
 
 const handleTransfer = async () => {
-  errorMessage.value = "";
-  successMessage.value = "";
+  errorMessage.value = '';
+  successMessage.value = '';
 
-  if (
-    !productId.value ||
-    !sourceWarehouseId.value ||
-    !destinationWarehouseId.value
-  ) {
-    errorMessage.value =
-      "Lengkapi produk, warehouse asal, dan warehouse tujuan.";
+  if (!productId.value || !sourceWarehouseId.value || !destinationWarehouseId.value) {
+    errorMessage.value = 'Lengkapi produk, warehouse asal, dan warehouse tujuan.';
     return;
   }
 
   submitting.value = true;
   try {
-    await request("/stock-movements/transfer", {
-      method: "POST",
+    await request('/stock-movements/transfer', {
+      method: 'POST',
       body: {
         product_id: productId.value,
         source_warehouse_id: sourceWarehouseId.value,
@@ -56,9 +51,9 @@ const handleTransfer = async () => {
       },
     });
 
-    successMessage.value = "Transfer stok berhasil dilakukan.";
+    successMessage.value = 'Transfer stok berhasil dilakukan.';
     quantity.value = 1;
-    note.value = "";
+    note.value = '';
 
     inventoryStore.invalidateProductCache();
   } catch (err: unknown) {
@@ -67,15 +62,11 @@ const handleTransfer = async () => {
       const firstError = fetchErr.data?.errors
         ? Object.values(fetchErr.data.errors).flat()[0]
         : null;
-      errorMessage.value =
-        firstError || fetchErr.data?.message || "Validasi transfer gagal.";
+      errorMessage.value = firstError || fetchErr.data?.message || 'Validasi transfer gagal.';
     } else if (fetchErr?.statusCode === 403) {
-      errorMessage.value =
-        fetchErr.data?.message ||
-        "Anda tidak memiliki izin untuk melakukan transfer.";
+      errorMessage.value = fetchErr.data?.message || 'Anda tidak memiliki izin untuk melakukan transfer.';
     } else {
-      errorMessage.value =
-        fetchErr.data?.message || "Gagal melakukan transfer stok.";
+      errorMessage.value = fetchErr.data?.message || 'Gagal melakukan transfer stok.';
     }
   } finally {
     submitting.value = false;
@@ -84,92 +75,71 @@ const handleTransfer = async () => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl space-y-6">
+  <div class="mx-auto max-w-3xl space-y-6">
     <div>
-      <h1 class="text-xl font-semibold text-slate-900">Stock Transfer</h1>
-      <p class="mt-1 text-sm text-slate-600">
-        Pindahkan stok antar-warehouse yang berada dalam cakupan akses Anda.
+      <h1 class="text-2xl font-bold tracking-tight text-[#14294A]">Stock Transfer</h1>
+      <p class="mt-1 text-sm text-slate-500">
+        Pindahkan stok antar-warehouse yang berada dalam cakupan akses Anda dalam satu transaksi atomik.
       </p>
     </div>
 
     <div
       v-if="authStore.userRole !== 'manager'"
-      class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+      class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
     >
       Hanya role Manager yang diizinkan melakukan transfer stok.
     </div>
 
-    <div v-else class="rounded-lg border border-slate-200 bg-white p-6">
-      <div
-        v-if="errorMessage"
-        class="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-      >
+    <div v-else class="ui-card p-6">
+      <div v-if="errorMessage" class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
         {{ errorMessage }}
       </div>
-      <div
-        v-if="successMessage"
-        class="mb-4 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700"
-      >
+      <div v-if="successMessage" class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
         {{ successMessage }}
       </div>
 
-      <form class="space-y-4" @submit.prevent="handleTransfer">
+      <form class="space-y-5" @submit.prevent="handleTransfer">
         <div>
-          <label class="block text-sm font-medium text-slate-700"
-            >Product</label
-          >
-          <select
-            v-model="productId"
-            required
-            class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-          >
+          <label class="ui-label">Product</label>
+          <select v-model="productId" required class="ui-input">
             <option :value="null" disabled>Select product</option>
-            <option
-              v-for="p in inventoryStore.products"
-              :key="p.id"
-              :value="p.id"
-            >
+            <option v-for="p in inventoryStore.products" :key="p.id" :value="p.id">
               {{ p.sku }} - {{ p.name }}
             </option>
           </select>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label class="block text-sm font-medium text-slate-700"
-              >Source Warehouse</label
-            >
-            <select
-              v-model="sourceWarehouseId"
-              required
-              class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-            >
+        <!-- Visual Distinction: Source -> Destination -->
+        <div class="grid items-center gap-4 md:grid-cols-11">
+          <div class="rounded-xl border border-rose-200/80 bg-rose-50/40 p-4 md:col-span-5">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-rose-700">Source Warehouse</span>
+              <span class="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">OUT</span>
+            </div>
+            <select v-model="sourceWarehouseId" required class="ui-input">
               <option :value="null" disabled>Select source</option>
-              <option
-                v-for="w in inventoryStore.warehouses"
-                :key="w.id"
-                :value="w.id"
-              >
+              <option v-for="w in inventoryStore.warehouses" :key="w.id" :value="w.id">
                 {{ w.name }} ({{ w.code }})
               </option>
             </select>
           </div>
 
-          <div>
-            <label class="block text-sm font-medium text-slate-700"
-              >Destination Warehouse</label
-            >
-            <select
-              v-model="destinationWarehouseId"
-              required
-              class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-            >
+          <div class="hidden justify-center md:col-span-1 md:flex">
+            <div class="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-600 shadow-xs">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4 md:col-span-5">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Destination Warehouse</span>
+              <span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">IN</span>
+            </div>
+            <select v-model="destinationWarehouseId" required class="ui-input">
               <option :value="null" disabled>Select destination</option>
-              <option
-                v-for="w in inventoryStore.warehouses"
-                :key="w.id"
-                :value="w.id"
-              >
+              <option v-for="w in inventoryStore.warehouses" :key="w.id" :value="w.id">
                 {{ w.name }} ({{ w.code }})
               </option>
             </select>
@@ -178,39 +148,27 @@ const handleTransfer = async () => {
 
         <div class="grid gap-4 sm:grid-cols-2">
           <div>
-            <label class="block text-sm font-medium text-slate-700"
-              >Quantity</label
-            >
-            <input
-              v-model.number="quantity"
-              type="number"
-              min="1"
-              required
-              class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-            />
+            <label class="ui-label">Quantity</label>
+            <input v-model.number="quantity" type="number" min="1" required class="ui-input" />
           </div>
 
           <div>
-            <label class="block text-sm font-medium text-slate-700"
-              >Note (optional)</label
-            >
+            <label class="ui-label">Note (optional)</label>
             <input
               v-model="note"
               type="text"
               maxlength="500"
               placeholder="Transfer reference"
-              class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+              class="ui-input"
             />
           </div>
         </div>
 
-        <button
-          type="submit"
-          :disabled="submitting"
-          class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-        >
-          {{ submitting ? "Transferring..." : "Transfer Stock" }}
-        </button>
+        <div class="flex justify-end pt-2">
+          <button type="submit" :disabled="submitting" class="ui-btn-primary">
+            {{ submitting ? 'Transferring...' : 'Confirm Transfer' }}
+          </button>
+        </div>
       </form>
     </div>
   </div>
