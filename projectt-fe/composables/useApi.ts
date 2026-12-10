@@ -23,6 +23,15 @@ export function useApi() {
       baseURL: config.public.apiBase,
       ...options,
       headers,
+      onResponseError({ response }) {
+        const isLoginRequest = endpoint === '/auth/login' || endpoint.endsWith('/auth/login');
+        if (response.status === 401 && !isLoginRequest) {
+          authStore.clearSession();
+          if (import.meta.client) {
+            navigateTo('/login');
+          }
+        }
+      },
     });
   };
 
