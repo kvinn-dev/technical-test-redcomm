@@ -198,4 +198,42 @@ class InventoryCachingTest extends TestCase
             ->assertHeader('X-Cache', 'MISS')
             ->assertJsonCount(2, 'data');
     }
+
+    public function test_cache_put_failure_still_returns_database_result_with_miss_header(): void
+    {
+        $token = $this->tokenFor(User::ROLE_STAFF, [$this->w1->id]);
+
+        Log::shouldReceive('warning')->once();
+        Cache::shouldReceive('get')->andReturn('ver-token-1', null);
+        Cache::shouldReceive('put')->andThrow(new RuntimeException('Redis write failed'));
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v1/products')
+            ->assertOk()
+            ->assertHeader('X-Cache', 'MISS')
+            ->assertJsonCount(2, 'data');
+    }
+
+    public function test_cache_invalidation_failure_does_not_rollback_stock_mutation(): void
+    {
+        $token = $this->tokenFor(User::ROLE_STAFF, [$this->w1->id]);
+
+        Log::shouldReceive('error')->once();
+        Cache::shouldReceive('forever')->andThrow(new RuntimeException('Redis down during invalidation'));
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/v1/stock-movements/in', [
+                'product_id' => $this->p1->id,
+                'warehouse_id' => $this->w1->id,
+                'quantity' => 5,
+            ])
+            ->assertStatus(201)
+            ->assertJsonPath('data.stock.quantity', 20);
+
+        $this->assertDatabaseHas('stocks', [
+            'product_id' => $this->p1->id,
+            'warehouse_id' => $this->w1->id,
+            'quantity' => 20,
+        ]);
+    }
 }

@@ -278,4 +278,19 @@ class InventoryOperationsTest extends TestCase
         $this->expectException(ValidationException::class);
         $service->adjust($user, $this->p1->id, $this->w1->id, 'decrease', 999, 'Invalid');
     }
+
+    public function test_movement_history_cannot_be_modified_or_deleted_via_api(): void
+    {
+        $auditorToken = $this->tokenFor(User::ROLE_AUDITOR, [$this->w1->id]);
+
+        $this->withHeader('Authorization', 'Bearer '.$auditorToken)
+            ->putJson('/api/v1/products/'.$this->p1->id.'/movements', ['quantity' => 99])
+            ->assertStatus(405);
+
+        $this->app['auth']->forgetGuards();
+
+        $this->withHeader('Authorization', 'Bearer '.$auditorToken)
+            ->deleteJson('/api/v1/products/'.$this->p1->id.'/movements')
+            ->assertStatus(405);
+    }
 }
