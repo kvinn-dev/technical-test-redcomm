@@ -111,7 +111,7 @@ cd projectt-fe && npm run build
 Aplikasi di-deploy menggunakan arsitektur terpisah:
 
 - **Backend (`projectt-be/`):** Render Web Service (Docker) + **TiDB Cloud Starter** (MySQL-compatible + TLS) + **Render Key Value** (Redis-compatible).
-  - Health Check: `/api/v1/health`
-  - Live URL: `https://redcomm-inventory-be.onrender.com`
+  - Health Check: [`/api/v1/health`](https://redcomm-inventory-be.onrender.com/api/v1/health)
+  - Live URL: [https://redcomm-inventory-be.onrender.com](https://redcomm-inventory-be.onrender.com)
 - **Frontend (`projectt-fe/`):** Render Static Site (Nuxt 3 SPA, `npm run generate`, publish `.output/public`, rewrite `/* -> /index.html`).
-  - Live URL: `https://redcomm-inventory-fe.onrender.com`
+  - Live URL: [https://redcomm-inventory-fe.onrender.com](https://redcomm-inventory-fe.onrender.com)
