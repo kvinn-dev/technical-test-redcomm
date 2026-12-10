@@ -15,7 +15,8 @@ use Illuminate\Validation\ValidationException;
 class InventoryService
 {
     public function __construct(
-        private readonly WarehouseScopeService $warehouseScope
+        private readonly WarehouseScopeService $warehouseScope,
+        private readonly InventoryCacheService $cacheService,
     ) {}
 
     public function listProducts(User $user, array $filters = []): LengthAwarePaginator
@@ -58,7 +59,7 @@ class InventoryService
     {
         $this->warehouseScope->authorizeWarehouse($user, $warehouseId);
 
-        return DB::transaction(function () use ($user, $productId, $warehouseId, $quantity, $note) {
+        $result = DB::transaction(function () use ($user, $productId, $warehouseId, $quantity, $note) {
             $stock = $this->lockOrCreateStock($productId, $warehouseId);
             $stock->quantity += $quantity;
             $stock->save();
@@ -78,13 +79,17 @@ class InventoryService
                 'movement' => $movement,
             ];
         });
+
+        $this->cacheService->invalidateWarehouses([$warehouseId]);
+
+        return $result;
     }
 
     public function stockOut(User $user, int $productId, int $warehouseId, int $quantity, ?string $note = null): array
     {
         $this->warehouseScope->authorizeWarehouse($user, $warehouseId);
 
-        return DB::transaction(function () use ($user, $productId, $warehouseId, $quantity, $note) {
+        $result = DB::transaction(function () use ($user, $productId, $warehouseId, $quantity, $note) {
             $stock = Stock::query()
                 ->where('product_id', $productId)
                 ->where('warehouse_id', $warehouseId)
@@ -115,6 +120,10 @@ class InventoryService
                 'movement' => $movement,
             ];
         });
+
+        $this->cacheService->invalidateWarehouses([$warehouseId]);
+
+        return $result;
     }
 
     public function transfer(
@@ -133,7 +142,7 @@ class InventoryService
 
         $this->warehouseScope->authorizeTransferWarehouses($user, $sourceWarehouseId, $destinationWarehouseId);
 
-        return DB::transaction(function () use ($user, $productId, $sourceWarehouseId, $destinationWarehouseId, $quantity, $note) {
+        $result = DB::transaction(function () use ($user, $productId, $sourceWarehouseId, $destinationWarehouseId, $quantity, $note) {
             // Lock in consistent warehouse_id order to prevent deadlocks under concurrent transfers.
             $firstId = min($sourceWarehouseId, $destinationWarehouseId);
             $secondId = max($sourceWarehouseId, $destinationWarehouseId);
@@ -188,6 +197,10 @@ class InventoryService
                 'movements' => [$outMovement, $inMovement],
             ];
         });
+
+        $this->cacheService->invalidateWarehouses([$sourceWarehouseId, $destinationWarehouseId]);
+
+        return $result;
     }
 
     public function adjust(
@@ -206,7 +219,7 @@ class InventoryService
 
         $this->warehouseScope->authorizeWarehouse($user, $warehouseId);
 
-        return DB::transaction(function () use ($user, $productId, $warehouseId, $direction, $quantity, $note) {
+        $result = DB::transaction(function () use ($user, $productId, $warehouseId, $direction, $quantity, $note) {
             $stock = $this->lockOrCreateStock($productId, $warehouseId);
 
             if ($direction === 'decrease') {
@@ -237,6 +250,10 @@ class InventoryService
                 'movement' => $movement,
             ];
         });
+
+        $this->cacheService->invalidateWarehouses([$warehouseId]);
+
+        return $result;
     }
 
     public function lowStock(User $user, int $perPage = 20): LengthAwarePaginator
