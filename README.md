@@ -20,6 +20,39 @@ Aplikasi manajemen inventaris multi-warehouse untuk melacak stok produk di beber
   - [06-testing-and-verification.md](docs/06-testing-and-verification.md)
 - [project-ai-logs.md](project-ai-logs.md) — Catatan penggunaan AI dan keputusan teknis utama.
 
+## Tampilan Final
+
+Aplikasi menyediakan antarmuka web berbasis role (Role-Based Access Control/RBAC). Setelah berhasil login, pengguna akan diarahkan ke halaman Overview dan hanya dapat mengakses menu sesuai dengan role serta warehouse assignment yang dimiliki.
+
+### Login Screen
+
+Halaman login digunakan oleh seluruh pengguna untuk mengakses aplikasi menggunakan email dan password yang telah terdaftar.
+
+![Login Screen](https://hdaphuncqwjfxysgmcew.supabase.co/storage/v1/object/public/images/rc-01.png)
+
+### Application Pages
+
+| Page          | Description                                                                                                                                            | Screenshot                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| **Overview**  | Dashboard utama untuk menampilkan ringkasan informasi inventaris.                                                                                      | ![Overview](https://hdaphuncqwjfxysgmcew.supabase.co/storage/v1/object/public/images/rc-02.png)  |
+| **Inventory** | Menampilkan daftar produk, stok berdasarkan warehouse, filter, dan pagination. Staff juga dapat melakukan stock in dan stock out sesuai kewenangannya. | ![Inventory](https://hdaphuncqwjfxysgmcew.supabase.co/storage/v1/object/public/images/rc-03.png) |
+| **Transfer**  | Memungkinkan manager melakukan pemindahan stok antarwarehouse yang dapat diakses.                                                                      | ![Transfer](https://hdaphuncqwjfxysgmcew.supabase.co/storage/v1/object/public/images/rc-04.png)  |
+| **Low Stock** | Menampilkan produk yang stoknya berada di bawah reorder level untuk kebutuhan pemantauan dan pengadaan.                                                | ![Low Stock](https://hdaphuncqwjfxysgmcew.supabase.co/storage/v1/object/public/images/rc-05.png) |
+| **Movements** | Menampilkan riwayat pergerakan stok secara read-only untuk kebutuhan audit.                                                                            | ![Movements](https://hdaphuncqwjfxysgmcew.supabase.co/storage/v1/object/public/images/rc-06.png) |
+
+### Role-Based Navigation
+
+Menu navigasi dan akses halaman disesuaikan dengan role pengguna:
+
+| Role           | Available Pages                | Permissions                                                                         |
+| -------------- | ------------------------------ | ----------------------------------------------------------------------------------- |
+| **Staff**      | Overview, Inventory            | Melihat inventaris dan melakukan stock in/out pada warehouse yang ditugaskan.       |
+| **Manager**    | Overview, Inventory, Transfer  | Memantau inventaris dan melakukan transfer stok antarwarehouse yang memiliki akses. |
+| **Purchasing** | Overview, Inventory, Low Stock | Memantau inventaris dan produk yang berada di bawah reorder level.                  |
+| **Auditor**    | Overview, Inventory, Movements | Melihat inventaris dan riwayat pergerakan stok untuk kebutuhan audit.               |
+
+Setiap pengguna hanya dapat mengakses data warehouse sesuai dengan assignment dan authorization yang berlaku. Pembatasan akses diterapkan pada frontend maupun backend API untuk menjaga isolasi data antarwarehouse.
+
 ## Menjalankan Aplikasi Secara Lokal
 
 ### Clone Repository & Struktur Branch
