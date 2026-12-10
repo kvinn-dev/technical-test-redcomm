@@ -35,57 +35,60 @@ const handleLogin = async () => {
 </script>
 
 <template>
-  <div class="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-    <div class="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-      <div class="mb-6">
-        <span class="rounded bg-slate-900 px-2 py-1 text-xs font-semibold text-white">
-          INVENTORY
-        </span>
-        <h1 class="mt-3 text-xl font-semibold text-slate-900">Sign in</h1>
-        <p class="mt-1 text-sm text-slate-600">
-          Masuk untuk mengakses sistem Multi-Warehouse Inventory.
-        </p>
+  <div class="flex min-h-screen items-center justify-center bg-[#F3F6FB] px-4 py-10">
+    <div class="ui-card w-full max-w-md p-8">
+      <div class="mb-7 flex items-center gap-3">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-[#14294A]">Multi-Warehouse Inventory</h1>
+          <p class="text-xs font-medium text-slate-500">Sign in to Warehouse Operations Portal</p>
+        </div>
       </div>
 
       <div
         v-if="errorMessage"
-        class="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+        class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
       >
         {{ errorMessage }}
       </div>
 
       <form class="space-y-4" @submit.prevent="handleLogin">
         <div>
-          <label for="email" class="block text-sm font-medium text-slate-700">Email</label>
+          <label for="email" class="ui-label">Email Address</label>
           <input
             id="email"
             v-model="email"
             type="email"
             required
             autocomplete="email"
-            class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            class="ui-input"
             placeholder="user@example.test"
           />
         </div>
 
         <div>
-          <label for="password" class="block text-sm font-medium text-slate-700">Password</label>
+          <label for="password" class="ui-label">Password</label>
           <input
             id="password"
             v-model="password"
             type="password"
             required
             autocomplete="current-password"
-            class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            class="ui-input"
+            placeholder="••••••••"
           />
         </div>
 
         <button
           type="submit"
           :disabled="authStore.loading"
-          class="w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+          class="ui-btn-primary mt-2 w-full"
         >
-          {{ authStore.loading ? 'Memproses...' : 'Login' }}
+          {{ authStore.loading ? 'Signing in...' : 'Sign In' }}
         </button>
       </form>
     </div>

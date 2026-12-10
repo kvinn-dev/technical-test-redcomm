@@ -64,36 +64,55 @@ const handleSubmit = async () => {
 </script>
 
 <template>
-  <section class="rounded-lg border border-slate-200 bg-white p-4">
-    <h2 class="text-base font-semibold text-slate-900">Record Stock Movement</h2>
-    <p class="mt-0.5 text-xs text-slate-500">Catat barang masuk (in) atau keluar (out) pada warehouse Anda.</p>
+  <section class="ui-card p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-base font-semibold text-[#14294A]">Record Stock Movement</h2>
+        <p class="mt-0.5 text-xs text-slate-500">
+          Catat barang masuk (`in`) atau keluar (`out`) pada warehouse yang ditugaskan.
+        </p>
+      </div>
 
-    <div v-if="errorMessage" class="mt-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+      <!-- Segmented Movement Type Toggle -->
+      <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+        <button
+          type="button"
+          :class="[
+            'rounded-lg px-3 py-1.5 text-xs font-semibold transition',
+            movementType === 'in'
+              ? 'bg-emerald-600 text-white shadow-sm'
+              : 'text-slate-600 hover:text-slate-900',
+          ]"
+          @click="movementType = 'in'"
+        >
+          Stock In (+)
+        </button>
+        <button
+          type="button"
+          :class="[
+            'rounded-lg px-3 py-1.5 text-xs font-semibold transition',
+            movementType === 'out'
+              ? 'bg-rose-600 text-white shadow-sm'
+              : 'text-slate-600 hover:text-slate-900',
+          ]"
+          @click="movementType = 'out'"
+        >
+          Stock Out (-)
+        </button>
+      </div>
+    </div>
+
+    <div v-if="errorMessage" class="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
       {{ errorMessage }}
     </div>
-    <div v-if="successMessage" class="mt-3 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+    <div v-if="successMessage" class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">
       {{ successMessage }}
     </div>
 
-    <form class="mt-4 grid gap-3 sm:grid-cols-5" @submit.prevent="handleSubmit">
-      <div>
-        <label class="block text-xs font-medium text-slate-600">Type</label>
-        <select
-          v-model="movementType"
-          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-        >
-          <option value="in">Stock In</option>
-          <option value="out">Stock Out</option>
-        </select>
-      </div>
-
-      <div>
-        <label class="block text-xs font-medium text-slate-600">Product</label>
-        <select
-          v-model="productId"
-          required
-          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-        >
+    <form class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-12" @submit.prevent="handleSubmit">
+      <div class="lg:col-span-3">
+        <label class="ui-label">Product</label>
+        <select v-model="productId" required class="ui-input">
           <option :value="null" disabled>Select product</option>
           <option v-for="p in inventoryStore.products" :key="p.id" :value="p.id">
             {{ p.sku }} - {{ p.name }}
@@ -101,13 +120,9 @@ const handleSubmit = async () => {
         </select>
       </div>
 
-      <div>
-        <label class="block text-xs font-medium text-slate-600">Warehouse</label>
-        <select
-          v-model="warehouseId"
-          required
-          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-        >
+      <div class="lg:col-span-3">
+        <label class="ui-label">Warehouse</label>
+        <select v-model="warehouseId" required class="ui-input">
           <option :value="null" disabled>Select warehouse</option>
           <option v-for="w in inventoryStore.warehouses" :key="w.id" :value="w.id">
             {{ w.name }} ({{ w.code }})
@@ -115,35 +130,20 @@ const handleSubmit = async () => {
         </select>
       </div>
 
-      <div>
-        <label class="block text-xs font-medium text-slate-600">Quantity</label>
-        <input
-          v-model.number="quantity"
-          type="number"
-          min="1"
-          required
-          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-        />
+      <div class="lg:col-span-2">
+        <label class="ui-label">Quantity</label>
+        <input v-model.number="quantity" type="number" min="1" required class="ui-input" />
       </div>
 
-      <div>
-        <label class="block text-xs font-medium text-slate-600">Note (optional)</label>
-        <div class="mt-1 flex gap-2">
-          <input
-            v-model="note"
-            type="text"
-            maxlength="500"
-            placeholder="Reference"
-            class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-          />
-          <button
-            type="submit"
-            :disabled="submitting"
-            class="whitespace-nowrap rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-          >
-            {{ submitting ? 'Saving...' : 'Submit' }}
-          </button>
-        </div>
+      <div class="lg:col-span-2">
+        <label class="ui-label">Note (optional)</label>
+        <input v-model="note" type="text" maxlength="500" placeholder="Reference" class="ui-input" />
+      </div>
+
+      <div class="flex items-end lg:col-span-2">
+        <button type="submit" :disabled="submitting" class="ui-btn-primary w-full">
+          {{ submitting ? 'Saving...' : 'Submit' }}
+        </button>
       </div>
     </form>
   </section>

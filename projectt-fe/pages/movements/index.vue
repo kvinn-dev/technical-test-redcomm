@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ApiSuccessResponse, StockMovement } from '~/types/api';
+import type { ApiSuccessResponse, MovementType, StockMovement } from '~/types/api';
 import { useAuthStore } from '~/stores/auth';
 import { useInventoryStore } from '~/stores/inventory';
 
@@ -15,6 +15,21 @@ const selectedProductId = ref<number | null>(null);
 const movements = ref<StockMovement[]>([]);
 const loading = ref(false);
 const errorMessage = ref('');
+
+const badgeClass = (type: MovementType) => {
+  switch (type) {
+    case 'in':
+      return 'border-emerald-200 bg-emerald-50 text-emerald-700';
+    case 'out':
+      return 'border-rose-200 bg-rose-50 text-rose-700';
+    case 'transfer':
+      return 'border-blue-200 bg-blue-50 text-blue-700';
+    case 'adjust':
+      return 'border-amber-200 bg-amber-50 text-amber-700';
+    default:
+      return 'border-slate-200 bg-slate-100 text-slate-700';
+  }
+};
 
 onMounted(async () => {
   if (authStore.userRole !== 'auditor') return;
@@ -48,27 +63,32 @@ const fetchMovements = async () => {
 
 <template>
   <div class="space-y-6">
-    <div>
-      <h1 class="text-xl font-semibold text-slate-900">Movement History (Read-Only)</h1>
-      <p class="mt-1 text-sm text-slate-600">
-        Riwayat pergerakan stok append-only berdasarkan produk pada warehouse yang Anda akses.
-      </p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-[#14294A]">Movement History</h1>
+        <p class="mt-1 text-sm text-slate-500">
+          Riwayat pergerakan stok append-only (read-only) pada warehouse yang Anda akses.
+        </p>
+      </div>
+      <span class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-xs">
+        Read-Only Audit View
+      </span>
     </div>
 
     <div
       v-if="authStore.userRole !== 'auditor'"
-      class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+      class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
     >
       Hanya role Auditor yang diizinkan membaca riwayat pergerakan stok.
     </div>
 
     <template v-else>
-      <div class="max-w-md rounded-lg border border-slate-200 bg-white p-4">
-        <label for="product-select" class="block text-xs font-medium text-slate-600">Select Product</label>
+      <div class="ui-card max-w-md p-4">
+        <label for="product-select" class="ui-label">Select Product</label>
         <select
           id="product-select"
           v-model="selectedProductId"
-          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+          class="ui-input"
           @change="fetchMovements"
         >
           <option v-for="p in inventoryStore.products" :key="p.id" :value="p.id">
@@ -77,49 +97,54 @@ const fetchMovements = async () => {
         </select>
       </div>
 
-      <div v-if="errorMessage" class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      <div v-if="errorMessage" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
         {{ errorMessage }}
       </div>
 
-      <div v-if="loading" class="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+      <div v-if="loading" class="ui-card p-10 text-center text-sm text-slate-500">
         Memuat riwayat pergerakan stok...
       </div>
 
-      <div v-else-if="movements.length === 0 && !errorMessage" class="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+      <div v-else-if="movements.length === 0 && !errorMessage" class="ui-card p-10 text-center text-sm text-slate-500">
         Belum ada riwayat pergerakan stok untuk produk ini.
       </div>
 
-      <div v-else-if="movements.length > 0" class="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <div v-else-if="movements.length > 0" class="ui-card overflow-hidden">
         <div class="overflow-x-auto">
           <table class="min-w-full divide-y divide-slate-200 text-sm">
-            <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-600">
+            <thead class="bg-slate-50/80 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
               <tr>
-                <th class="px-4 py-3">Date</th>
-                <th class="px-4 py-3">Type</th>
-                <th class="px-4 py-3">Warehouse</th>
-                <th class="px-4 py-3">Quantity</th>
-                <th class="px-4 py-3">By</th>
-                <th class="px-4 py-3">Note / Ref</th>
+                <th class="px-5 py-3.5">Date</th>
+                <th class="px-5 py-3.5">Type</th>
+                <th class="px-5 py-3.5">Warehouse</th>
+                <th class="px-5 py-3.5">Quantity</th>
+                <th class="px-5 py-3.5">Created By</th>
+                <th class="px-5 py-3.5">Note / Transfer Ref</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-200">
-              <tr v-for="m in movements" :key="m.id" class="hover:bg-slate-50">
-                <td class="whitespace-nowrap px-4 py-3 text-xs text-slate-600">
+            <tbody class="divide-y divide-slate-100 bg-white">
+              <tr v-for="m in movements" :key="m.id" class="transition hover:bg-slate-50/70">
+                <td class="whitespace-nowrap px-5 py-3.5 text-xs text-slate-600">
                   {{ new Date(m.created_at).toLocaleString('id-ID') }}
                 </td>
-                <td class="px-4 py-3">
-                  <span class="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase text-slate-700">
+                <td class="px-5 py-3.5">
+                  <span
+                    :class="[
+                      'inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase',
+                      badgeClass(m.type),
+                    ]"
+                  >
                     {{ m.type }}
                   </span>
                 </td>
-                <td class="px-4 py-3 text-slate-700">
+                <td class="px-5 py-3.5 font-medium text-slate-700">
                   {{ m.warehouse?.name ?? m.warehouse_id }}
                 </td>
-                <td class="px-4 py-3 font-medium text-slate-900">{{ m.quantity }}</td>
-                <td class="px-4 py-3 text-slate-600">{{ m.creator?.name ?? m.created_by }}</td>
-                <td class="px-4 py-3 text-xs text-slate-500">
+                <td class="px-5 py-3.5 font-semibold text-slate-900">{{ m.quantity }}</td>
+                <td class="px-5 py-3.5 text-slate-600">{{ m.creator?.name ?? m.created_by }}</td>
+                <td class="px-5 py-3.5 text-xs text-slate-600">
                   <div>{{ m.note || '-' }}</div>
-                  <div v-if="m.transfer_reference" class="font-mono text-[11px] text-slate-400">
+                  <div v-if="m.transfer_reference" class="mt-0.5 font-mono text-[11px] text-blue-600">
                     ref: {{ m.transfer_reference }}
                   </div>
                 </td>
